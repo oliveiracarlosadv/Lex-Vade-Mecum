@@ -260,6 +260,17 @@ mark.mt.azul{background:var(--mt-azul)} mark.mt.rosa{background:var(--mt-rosa)}
 .perfil input{padding:9px 12px;border:1px solid var(--fio);border-radius:10px;background:var(--papel2);font-family:var(--ui);font-size:16px;min-width:0}
 .perfil input:focus{outline:2px solid var(--titulo2);outline-offset:1px}
 @media (max-width:600px){.perfil{grid-template-columns:1fr}}
+.perfil.identidade{grid-template-columns:1fr;align-items:stretch}
+.perfil label.marcar{flex-direction:row;align-items:center;gap:8px;font-size:15px;color:var(--tinta)}
+.perfil label.marcar input{width:20px;height:20px;padding:0;margin:0;flex:none;accent-color:var(--titulo2)}
+.logo-campo{display:flex;flex-direction:column;gap:6px}
+.logo-linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo-previa{width:72px;height:72px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--fio);border-radius:10px;font-size:11px;color:var(--tinta2);background:#FBF8F0;overflow:hidden;flex:none}
+.logo-previa img{max-width:100%;max-height:100%;object-fit:contain}
+.logo-previa.circulo{border-radius:50%;border-style:solid}
+.logo-previa.circulo img{width:100%;height:100%;object-fit:cover}
+.logo-forma{border:1px solid var(--fio);border-radius:10px;padding:8px 12px;margin:0;display:flex;flex-direction:column;gap:6px}
+.logo-forma legend{padding:0 4px}
 .card-img .ci-perfil{margin-top:36px;text-align:right;font-family:var(--display);font-style:italic;font-size:28px;color:#46712A}
 .janela-arroba{width:min(34rem,94vw)}
 .janela-arroba .painel-folha{height:auto}
@@ -1010,7 +1021,7 @@ function escreverJustificado(ctx, linha, x, y, largura) {
   const vao = (largura - larg.reduce((a, b) => a + b, 0)) / (ws.length - 1);
   let cx = x; ws.forEach((w, i) => { ctx.fillText(w, cx, y); cx += larg[i] + vao; });
 }
-const ASSINATURA = 'Lex Vade Mecum por Carlos A. A. Oliveira';
+const ASSINATURA = 'By Lex Tecnologias';
 async function desenharStory(pac, lei) {
   const W = 1080, H = 1920, M = 120, LARG = W - 2 * M;
   const SERIF = 'Literata, Georgia, serif', DISPLAY = '"Cormorant Garamond", Georgia, serif';
@@ -1023,14 +1034,30 @@ async function desenharStory(pac, lei) {
   ctx.fillStyle = '#FBF8F0'; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = '#D9D0BA'; ctx.lineWidth = 2; ctx.strokeRect(44, 44, W - 88, H - 88);
 
-  // Topo: logo do Lex Vade Mecum
-  const logo = await carregarImagem('assets/lex-vade-mecum-logo.svg');
-  const lw = 600, lh = logo.naturalWidth ? lw * logo.naturalHeight / logo.naturalWidth : 220;
-  ctx.drawImage(logo, (W - lw) / 2, 140, lw, lh);
+  // Topo: logo e nome do profissional ou escritório (se configurado) ou o logo do Lex Vade Mecum
+  const id = identidadeImagem();
+  const logoUsr = id && id.logo ? await carregarImagem(id.logo).catch(() => null) : null;
+  let linhaTopo;
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.font = `italic 500 44px ${DISPLAY}`; ctx.fillStyle = '#46712A';
-  ctx.fillText(ASSINATURA, W / 2, 140 + lh + 64);
-  const linhaTopo = 140 + lh + 108;
+  if (id) {
+    let yt = 130;
+    if (logoUsr) {
+      const m = medidaLogo(logoUsr, 560, id.nome || id.oab ? 260 : 320, id.forma);
+      desenharLogoUsuario(ctx, logoUsr, M, yt, LARG, m.h, id.forma, 'centro');
+      yt += m.h + 26;
+    }
+    if (id.nome) {
+      ctx.font = `700 58px ${DISPLAY}`; ctx.fillStyle = '#384A2C';
+      quebrarSimples(ctx, id.nome, LARG).slice(0, 3).forEach((l) => { ctx.fillText(l, W / 2, yt + 52); yt += 66; });
+    }
+    if (id.oab) { ctx.font = `500 38px ${DISPLAY}`; ctx.fillStyle = '#46712A'; ctx.fillText(id.oab, W / 2, yt + 40); yt += 52; }
+    linhaTopo = yt + 34;
+  } else {
+    const logo = await carregarImagem('assets/lex-vade-mecum-logo.svg');
+    const lw = 600, lh = logo.naturalWidth ? lw * logo.naturalHeight / logo.naturalWidth : 220;
+    ctx.drawImage(logo, (W - lw) / 2, 140, lw, lh);
+    linhaTopo = 140 + lh + 60;
+  }
   ctx.fillStyle = '#384A2C'; ctx.fillRect(M, linhaTopo, LARG, 2);
 
   // Rodapé: dispositivo, lei, número e site (montado de baixo para cima)
@@ -1044,7 +1071,7 @@ async function desenharStory(pac, lei) {
     blocos.push({ font: `italic 500 36px ${DISPLAY}`, cor: '#5E5A50', txt: 'Compartilhado por' + (pfNome ? ' ' + pfNome : ''), lh: 46, mt: 28 });
     if (pfArroba) blocos.push({ font: `700 50px ${DISPLAY}`, cor: '#46712A', txt: pfArroba, lh: 60, mt: 2 });
   }
-  blocos.push({ font: `400 28px ${SERIF}`, cor: '#5E5A50', txt: 'oliveiracarlosadv.github.io/Lex-Vade-Mecum', lh: 38, mt: pfNome || pfArroba ? 16 : 26 });
+  blocos.push({ font: `italic 500 30px ${DISPLAY}`, cor: '#5E5A50', txt: ASSINATURA, lh: 38, mt: pfNome || pfArroba ? 16 : 26 });
   let altRod = 0;
   blocos.forEach((b) => { ctx.font = b.font; b.linhas = quebrarSimples(ctx, b.txt, LARG); altRod += (b.mt || 0) + b.linhas.length * b.lh; });
   const linhaRod = H - 130 - altRod - 48;
@@ -1088,20 +1115,41 @@ async function desenharCartao(pac, lei) {
     await Promise.all([`700 46px ${DISPLAY}`, `italic 500 32px ${DISPLAY}`, `400 30px ${SERIF}`, `italic 400 36px ${SERIF}`, `600 40px ${DISPLAY}`]
       .map((f) => document.fonts.load(f).catch(() => null)));
   }
-  const icone = await carregarImagem('assets/lex-vade-mecum-icone.svg').catch(() => null);
+  const id = identidadeImagem();
+  const logoUsr = id && id.logo ? await carregarImagem(id.logo).catch(() => null) : null;
+  const icone = id ? null : await carregarImagem('assets/lex-vade-mecum-icone.svg').catch(() => null);
   const med = document.createElement('canvas').getContext('2d');
   const ops = []; let y = 80;
   const texto = (font, cor, txt, x, yy, align = 'left') => ops.push({ t: 'txt', font, cor, txt, x, y: yy, align });
   const linha = (yy, cor, esp, x = M, l = LARG) => ops.push({ t: 'ret', x, y: yy, w: l, h: esp, cor });
-  // Topo: ícone, LEX / Vade Mecum e, à direita, a lei
-  ops.push({ t: 'img', y });
-  texto(`700 40px ${DISPLAY}`, '#384A2C', 'L E X', M + 80, y + 34);
-  texto(`600 22px ${DISPLAY}`, '#46712A', 'V A D E   M E C U M', M + 80, y + 62);
+  // Topo: logo e nome do profissional ou escritório (ou ícone LEX / Vade Mecum) e, à direita, a lei
   med.font = `400 20px ${SERIF}`;
-  const nomeLei = quebrarSimples(med, lei ? lei.nome : '', 520);
+  const nomeLei = quebrarSimples(med, lei ? lei.nome : '', id ? 440 : 520);
+  const largLei = Math.max(lei && lei.conferido ? 260 : 0, ...nomeLei.map((l) => med.measureText(l).width));
+  let yEsq = y + 64;
+  if (id) {
+    let xt = M;
+    if (logoUsr) {
+      const m = medidaLogo(logoUsr, 200, 88, id.forma);
+      ops.push({ t: 'logo', x: M, y, w: m.w, h: m.h });
+      xt = M + m.w + 18; yEsq = y + m.h;
+    }
+    const largTxt = Math.max(160, W - M - largLei - 40 - xt);
+    let yt = y + (id.oab && id.nome ? 6 : 14);
+    if (id.nome) {
+      med.font = `700 34px ${DISPLAY}`;
+      quebrarSimples(med, id.nome, largTxt).slice(0, 3).forEach((l) => { texto(`700 34px ${DISPLAY}`, '#384A2C', l, xt, yt + 30); yt += 38; });
+    }
+    if (id.oab) { texto(`500 22px ${DISPLAY}`, '#46712A', id.oab, xt, yt + 24); yt += 30; }
+    yEsq = Math.max(yEsq, yt);
+  } else {
+    ops.push({ t: 'img', y });
+    texto(`700 40px ${DISPLAY}`, '#384A2C', 'L E X', M + 80, y + 34);
+    texto(`600 22px ${DISPLAY}`, '#46712A', 'V A D E   M E C U M', M + 80, y + 62);
+  }
   let yd = y + 22; nomeLei.forEach((l) => { texto(`400 20px ${SERIF}`, '#5E5A50', l, W - M, yd, 'right'); yd += 27; });
   if (lei && lei.conferido) { texto(`400 16px ${SERIF}`, '#5E5A50', `Texto oficial conferido em ${lei.conferido}`, W - M, yd + 4, 'right'); yd += 24; }
-  y = Math.max(y + 64, yd) + 20; linha(y, '#384A2C', 2); y += 38;
+  y = Math.max(yEsq, yd) + 20; linha(y, '#384A2C', 2); y += 38;
   const x = pac.uid && dadosUnidade(pac.uid);
   if (pac.tipo === 'selecao') {
     // Citação em itálico, justificada, com fio verde à esquerda
@@ -1145,14 +1193,14 @@ async function desenharCartao(pac, lei) {
   const perfil = linhaPerfil();
   if (perfil) { y += 30; med.font = `italic 500 28px ${DISPLAY}`; quebrarSimples(med, perfil, LARG).forEach((l) => { texto(`italic 500 28px ${DISPLAY}`, '#46712A', l, W - M, y + 26, 'right'); y += 36; }); }
   y += 40; linha(y, '#D9D0BA', 1); y += 18;
-  texto(`italic 500 22px ${DISPLAY}`, '#46712A', ASSINATURA, M, y + 20);
-  texto(`400 19px ${SERIF}`, '#5E5A50', 'oliveiracarlosadv.github.io/Lex-Vade-Mecum', W - M, y + 20, 'right');
+  texto(`italic 500 22px ${DISPLAY}`, '#5E5A50', ASSINATURA, W - M, y + 20, 'right');
   const H = y + 64;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = '#FBF8F0'; ctx.fillRect(0, 0, W, H); ctx.textBaseline = 'alphabetic';
   ops.forEach((o) => {
     if (o.t === 'img') { if (icone) ctx.drawImage(icone, M, o.y, 64, 64); return; }
+    if (o.t === 'logo') { desenharLogoUsuario(ctx, logoUsr, o.x, o.y, o.w, o.h, id.forma); return; }
     if (o.t === 'ret') { ctx.fillStyle = o.cor; ctx.fillRect(o.x, o.y, o.w, o.h); return; }
     ctx.font = o.font; ctx.fillStyle = o.cor;
     if (o.t === 'txt') { ctx.textAlign = o.align; ctx.fillText(o.txt, o.x, o.y); }
@@ -1283,7 +1331,54 @@ function limparPerfil(pf) {
   pf = pf && typeof pf === 'object' ? pf : {};
   const nome = String(pf.nome || '').replace(/\s+/g, ' ').trim().slice(0, 60);
   let arroba = String(pf.arroba || '').replace(/\s+/g, '').replace(/^@+/, '').slice(0, 40);
-  return { nome, arroba: arroba ? '@' + arroba : '' };
+  // Identificação no topo dos stories e imagens: logo e nome do profissional ou do escritório, OAB opcional.
+  const marca = String(pf.marca || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const oab = String(pf.oab || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const logo = typeof pf.logo === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(pf.logo) && pf.logo.length < 1500000 ? pf.logo : '';
+  return { nome, arroba: arroba ? '@' + arroba : '', marca, oab, logo, logoForma: pf.logoForma === 'circulo' ? 'circulo' : 'livre',
+    mostrarMarca: !!pf.mostrarMarca, mostrarOab: !!pf.mostrarOab };
+}
+// Logo, nome e OAB que vão no topo das imagens; null quando a opção está desligada ou vazia.
+function identidadeImagem() {
+  const pf = dados.perfil || {};
+  if (!pf.mostrarMarca || (!pf.marca && !pf.logo)) return null;
+  return { nome: pf.marca, oab: pf.mostrarOab ? pf.oab : '', logo: pf.logo, forma: pf.logoForma };
+}
+// Desenha o logo do usuário: inteiro (fundo transparente preservado) numa caixa larg x alt,
+// ou recortado num círculo de diâmetro alt, como uma foto. Devolve a largura usada.
+function desenharLogoUsuario(ctx, img, x, y, larg, alt, forma, alinhar = 'esquerda') {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  if (forma === 'circulo') {
+    const d = alt, cx = alinhar === 'centro' ? x + larg / 2 : x + d / 2, cy = y + d / 2;
+    const s = Math.max(d / iw, d / ih);
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, d / 2, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+    ctx.drawImage(img, cx - iw * s / 2, cy - ih * s / 2, iw * s, ih * s); ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, d / 2, 0, Math.PI * 2); ctx.lineWidth = Math.max(2, d / 60); ctx.strokeStyle = '#D9D0BA'; ctx.stroke();
+    return d;
+  }
+  const s = Math.min(larg / iw, alt / ih), w = iw * s, h = ih * s;
+  ctx.drawImage(img, alinhar === 'centro' ? x + (larg - w) / 2 : x, y + (alt - h) / 2, w, h);
+  return w;
+}
+// Tamanho do logo desenhado (para montar o layout antes de desenhar).
+function medidaLogo(img, larg, alt, forma) {
+  if (forma === 'circulo') return { w: alt, h: alt };
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, s = Math.min(larg / iw, alt / ih);
+  return { w: iw * s, h: ih * s };
+}
+// Reduz a imagem enviada (até 512 px no maior lado) e guarda como PNG se tiver transparência, ou JPEG.
+async function prepararLogo(arquivo) {
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const img = await carregarImagem(url);
+    const k = Math.min(1, 512 / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    const px = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    let transp = false; for (let i = 3; i < px.length; i += 4) if (px[i] < 250) { transp = true; break; }
+    return transp ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.9);
+  } finally { URL.revokeObjectURL(url); }
 }
 // Linha "Compartilhado por" das imagens e stories; vazia se não houver perfil.
 function linhaPerfil() {
@@ -1341,7 +1436,7 @@ function pedirArrobaEGerar(pac) {
   $('#jaArroba').value = ''; $('#jaNome').value = dados.perfil.nome || '';
   dlg.onclose = () => {
     if (dlg.returnValue === 'ok') {
-      const pf = limparPerfil({ nome: $('#jaNome').value, arroba: $('#jaArroba').value });
+      const pf = limparPerfil({ ...dados.perfil, nome: $('#jaNome').value, arroba: $('#jaArroba').value });
       if (pf.arroba || pf.nome) { dados.perfil = pf; salvarDados(); } else semArrobaNestaVisita = true;
     } else if (dlg.returnValue === 'sem') semArrobaNestaVisita = true;
     else return;
@@ -1458,6 +1553,29 @@ function telaMarcacoes(foco) {
         <button class="btn prim" type="submit">Salvar perfil</button>
       </form>
     </section>
+    <section class="secao" id="secIdentidade"><h2>Logo e nome nas imagens</h2>
+      <p class="aviso-busca">No topo dos stories e imagens, no lugar do logo do Lex Vade Mecum, pode aparecer o seu logo e o nome do profissional ou do escritório. A OAB é opcional.</p>
+      <form class="perfil identidade" id="formIdentidade">
+        <label class="marcar"><input type="checkbox" id="idMostrar" ${dados.perfil.mostrarMarca ? 'checked' : ''}> Exibir meu logo e nome no topo dos stories e imagens</label>
+        <label>Nome do profissional ou do escritório<input type="text" id="idNome" maxlength="80" placeholder="Ex.: Souza & Lima Advogados" value="${esc(dados.perfil.marca || '')}"></label>
+        <label>OAB<input type="text" id="idOab" maxlength="40" placeholder="Ex.: OAB/PA 12.345" value="${esc(dados.perfil.oab || '')}"></label>
+        <label class="marcar"><input type="checkbox" id="idMostrarOab" ${dados.perfil.mostrarOab ? 'checked' : ''}> Exibir a OAB</label>
+        <div class="logo-campo">
+          <span>Logo ou foto</span>
+          <div class="logo-linha">
+            <span class="logo-previa${dados.perfil.logoForma === 'circulo' ? ' circulo' : ''}" id="idPrevia">${dados.perfil.logo ? `<img src="${dados.perfil.logo}" alt="Logo atual">` : 'sem logo'}</span>
+            <button class="btn" type="button" id="idEscolher">Escolher imagem</button>
+            <button class="btn" type="button" id="idRemover" ${dados.perfil.logo ? '' : 'hidden'}>Remover</button>
+          </div>
+          <input type="file" id="idArquivo" accept="image/png,image/jpeg,image/webp" hidden>
+        </div>
+        <fieldset class="logo-forma"><legend>Como exibir o logo</legend>
+          <label class="marcar"><input type="radio" name="idForma" value="livre" ${dados.perfil.logoForma !== 'circulo' ? 'checked' : ''}> Imagem inteira (fundo transparente)</label>
+          <label class="marcar"><input type="radio" name="idForma" value="circulo" ${dados.perfil.logoForma === 'circulo' ? 'checked' : ''}> Dentro de um círculo, como foto</label>
+        </fieldset>
+        <button class="btn prim" type="submit">Salvar logo e nome</button>
+      </form>
+    </section>
     <section class="secao"><h2>Progresso de leitura</h2>${listaLeituras(true)}</section>
     <section class="secao"><h2>Leis favoritas</h2>`;
   h += fav.length ? `<ol class="indice">${fav.map((l) => `<li><a href="#/${l.id}"><span class="nome-lei"><span class="estrela">★</span>${esc(l.nome)}</span><span class="num-lei">${esc(l.numero)}</span></a></li>`).join('')}</ol>`
@@ -1481,9 +1599,35 @@ function telaMarcacoes(foco) {
   ligarArtigosENotas();
   $('#formPerfil').onsubmit = (e) => {
     e.preventDefault();
-    dados.perfil = limparPerfil({ nome: $('#pfNome').value, arroba: $('#pfArroba').value });
+    dados.perfil = limparPerfil({ ...dados.perfil, nome: $('#pfNome').value, arroba: $('#pfArroba').value });
     $('#pfNome').value = dados.perfil.nome; $('#pfArroba').value = dados.perfil.arroba;
     if (salvarDados()) aviso(linhaPerfil() ? 'Perfil salvo — aparecerá nos stories e imagens' : 'Perfil removido dos stories e imagens');
+  };
+  let logoNovo = dados.perfil.logo || '';
+  const previa = () => {
+    const forma = (document.querySelector('input[name="idForma"]:checked') || {}).value;
+    $('#idPrevia').className = 'logo-previa' + (forma === 'circulo' ? ' circulo' : '');
+    $('#idPrevia').innerHTML = logoNovo ? `<img src="${logoNovo}" alt="Logo escolhido">` : 'sem logo';
+    $('#idRemover').hidden = !logoNovo;
+  };
+  $('#idEscolher').onclick = () => $('#idArquivo').click();
+  $('#idArquivo').onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try { logoNovo = await prepararLogo(f); previa(); aviso('Imagem carregada — toque em Salvar logo e nome'); }
+    catch (err) { aviso('Não foi possível ler essa imagem'); }
+  };
+  $('#idRemover').onclick = () => { logoNovo = ''; previa(); };
+  document.querySelectorAll('input[name="idForma"]').forEach((r) => (r.onchange = previa));
+  $('#formIdentidade').onsubmit = (e) => {
+    e.preventDefault();
+    const antes = dados.perfil;
+    dados.perfil = limparPerfil({ ...dados.perfil, marca: $('#idNome').value, oab: $('#idOab').value, logo: logoNovo,
+      logoForma: (document.querySelector('input[name="idForma"]:checked') || {}).value,
+      mostrarMarca: $('#idMostrar').checked, mostrarOab: $('#idMostrarOab').checked });
+    $('#idNome').value = dados.perfil.marca; $('#idOab').value = dados.perfil.oab;
+    if (!salvarDados()) { dados.perfil = antes; return; }
+    aviso(identidadeImagem() ? 'Salvo — seu logo e nome aparecerão no topo das imagens' : dados.perfil.mostrarMarca ? 'Salvo — informe o nome ou escolha um logo para aparecer nas imagens' : 'Salvo — as imagens usam o logo do Lex Vade Mecum');
   };
   $('#bkExportar').onclick = exportarBackup;
   $('#bkImportar').onclick = () => $('#arqBackup').click();
@@ -1642,7 +1786,7 @@ async function importarBackup(arquivo) {
   const artigosBk = limparArtigos(x.artigos); const notasBk = limparNotas(x.notas);
   if (juntar) {
     Object.entries(leituraBk).forEach(([k, v]) => { const a = dados.leitura[k]; if (!a || (v.em || '') > (a.em || '')) dados.leitura[k] = v; });
-    if (!dados.perfil.nome && !dados.perfil.arroba) dados.perfil = perfilBk;
+    if (!dados.perfil.nome && !dados.perfil.arroba && !dados.perfil.marca && !dados.perfil.logo) dados.perfil = perfilBk;
     const ids = new Set(dados.marcas.map((m) => m.id));
     dados.marcas = dados.marcas.concat(marcas.filter((m) => !ids.has(m.id)));
     dados.favoritos = [...new Set(dados.favoritos.concat(favs))];
