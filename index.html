@@ -271,6 +271,7 @@ mark.mt.azul{background:var(--mt-azul)} mark.mt.rosa{background:var(--mt-rosa)}
 .logo-previa.circulo img{width:100%;height:100%;object-fit:cover}
 .logo-forma{border:1px solid var(--fio);border-radius:10px;padding:8px 12px;margin:0;display:flex;flex-direction:column;gap:6px}
 .logo-forma legend{padding:0 4px}
+.selo-azul{display:inline-block;width:18px;height:18px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231D9BF0' d='M22.5 12.5c0-1.58-.88-2.95-2.15-3.62.15-.45.24-.94.24-1.44 0-2.3-1.78-4.16-3.97-4.16-.5 0-.97.1-1.41.27C14.6 2.3 13.36 1.5 12 1.5s-2.6.8-3.21 2.05c-.44-.17-.91-.27-1.41-.27-2.2 0-3.97 1.86-3.97 4.16 0 .5.09.99.24 1.44C2.38 9.55 1.5 10.92 1.5 12.5c0 1.5.8 2.8 1.97 3.5-.03.22-.05.44-.05.66 0 2.3 1.78 4.16 3.97 4.16.49 0 .96-.09 1.4-.26.6 1.27 1.85 2.14 3.21 2.14s2.61-.87 3.21-2.14c.44.17.91.26 1.4.26 2.2 0 3.97-1.86 3.97-4.16 0-.22-.02-.44-.05-.66 1.17-.7 1.97-2 1.97-3.5z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M7.8 12.4l2.7 2.7 5.7-6'/%3E%3C/svg%3E") center/contain no-repeat}
 .card-img .ci-perfil{margin-top:36px;text-align:right;font-family:var(--display);font-style:italic;font-size:28px;color:#46712A}
 .janela-arroba{width:min(34rem,94vw)}
 .janela-arroba .painel-folha{height:auto}
@@ -1047,8 +1048,12 @@ async function desenharStory(pac, lei) {
       yt += m.h + 26;
     }
     if (id.nome) {
-      ctx.font = `700 58px ${DISPLAY}`; ctx.fillStyle = '#384A2C';
-      quebrarSimples(ctx, id.nome, LARG).slice(0, 3).forEach((l) => { ctx.fillText(l, W / 2, yt + 52); yt += 66; });
+      const selo = (px) => (id.verificado ? Math.round(px * 0.8) + Math.round(px * 0.22) : 0);
+      const n = nomeNumaLinha(ctx, id.nome, LARG - selo(58), '700', 58, 26);
+      const tw = ctx.measureText(n.txt).width, total = tw + selo(n.px), x0 = (W - total) / 2, yb = yt + n.px * 0.9;
+      ctx.fillStyle = '#384A2C'; ctx.textAlign = 'left'; ctx.fillText(n.txt, x0, yb); ctx.textAlign = 'center';
+      if (id.verificado) desenharSelo(ctx, x0 + tw + Math.round(n.px * 0.22) + Math.round(n.px * 0.8) / 2, yb - n.px * 0.3, Math.round(n.px * 0.8));
+      yt += Math.round(n.px * 1.14);
     }
     if (id.oab) { ctx.font = `500 38px ${DISPLAY}`; ctx.fillStyle = '#46712A'; ctx.fillText(id.oab, W / 2, yt + 40); yt += 52; }
     linhaTopo = yt + 34;
@@ -1137,8 +1142,12 @@ async function desenharCartao(pac, lei) {
     const largTxt = Math.max(160, W - M - largLei - 40 - xt);
     let yt = y + (id.oab && id.nome ? 6 : 14);
     if (id.nome) {
-      med.font = `700 34px ${DISPLAY}`;
-      quebrarSimples(med, id.nome, largTxt).slice(0, 3).forEach((l) => { texto(`700 34px ${DISPLAY}`, '#384A2C', l, xt, yt + 30); yt += 38; });
+      const selo = (px) => (id.verificado ? Math.round(px * 0.8) + Math.round(px * 0.22) : 0);
+      const n = nomeNumaLinha(med, id.nome, largTxt - selo(34), '700', 34, 18);
+      const yb = yt + Math.round(n.px * 0.88);
+      texto(n.fonte, '#384A2C', n.txt, xt, yb);
+      if (id.verificado) { const d = Math.round(n.px * 0.8); ops.push({ t: 'selo', x: xt + med.measureText(n.txt).width + Math.round(n.px * 0.22) + d / 2, y: yb - n.px * 0.3, d }); }
+      yt += Math.round(n.px * 1.12);
     }
     if (id.oab) { texto(`500 22px ${DISPLAY}`, '#46712A', id.oab, xt, yt + 24); yt += 30; }
     yEsq = Math.max(yEsq, yt);
@@ -1201,6 +1210,7 @@ async function desenharCartao(pac, lei) {
   ops.forEach((o) => {
     if (o.t === 'img') { if (icone) ctx.drawImage(icone, M, o.y, 64, 64); return; }
     if (o.t === 'logo') { desenharLogoUsuario(ctx, logoUsr, o.x, o.y, o.w, o.h, id.forma); return; }
+    if (o.t === 'selo') { desenharSelo(ctx, o.x, o.y, o.d); return; }
     if (o.t === 'ret') { ctx.fillStyle = o.cor; ctx.fillRect(o.x, o.y, o.w, o.h); return; }
     ctx.font = o.font; ctx.fillStyle = o.cor;
     if (o.t === 'txt') { ctx.textAlign = o.align; ctx.fillText(o.txt, o.x, o.y); }
@@ -1336,13 +1346,13 @@ function limparPerfil(pf) {
   const oab = String(pf.oab || '').replace(/\s+/g, ' ').trim().slice(0, 40);
   const logo = typeof pf.logo === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(pf.logo) && pf.logo.length < 1500000 ? pf.logo : '';
   return { nome, arroba: arroba ? '@' + arroba : '', marca, oab, logo, logoForma: pf.logoForma === 'circulo' ? 'circulo' : 'livre',
-    mostrarMarca: !!pf.mostrarMarca, mostrarOab: !!pf.mostrarOab };
+    mostrarMarca: !!pf.mostrarMarca, mostrarOab: !!pf.mostrarOab, verificado: pf.verificado !== false };
 }
 // Logo, nome e OAB que vão no topo das imagens; null quando a opção está desligada ou vazia.
 function identidadeImagem() {
   const pf = dados.perfil || {};
   if (!pf.mostrarMarca || (!pf.marca && !pf.logo)) return null;
-  return { nome: pf.marca, oab: pf.mostrarOab ? pf.oab : '', logo: pf.logo, forma: pf.logoForma };
+  return { nome: pf.marca, oab: pf.mostrarOab ? pf.oab : '', logo: pf.logo, forma: pf.logoForma, verificado: pf.verificado !== false };
 }
 // Desenha o logo do usuário: inteiro (fundo transparente preservado) numa caixa larg x alt,
 // ou recortado num círculo de diâmetro alt, como uma foto. Devolve a largura usada.
@@ -1359,6 +1369,30 @@ function desenharLogoUsuario(ctx, img, x, y, larg, alt, forma, alinhar = 'esquer
   const s = Math.min(larg / iw, alt / ih), w = iw * s, h = ih * s;
   ctx.drawImage(img, alinhar === 'centro' ? x + (larg - w) / 2 : x, y + (alt - h) / 2, w, h);
   return w;
+}
+// Nome do profissional ou escritório sempre numa linha só: a letra diminui até caber na largura
+// (até o mínimo; abaixo dele, corta com reticências). Devolve { fonte, txt, px }.
+function nomeNumaLinha(ctx, txt, largura, estilo, max, min) {
+  let px = max;
+  for (; px > min; px--) { ctx.font = `${estilo} ${px}px "Cormorant Garamond", Georgia, serif`; if (ctx.measureText(txt).width <= largura) break; }
+  const fonte = `${estilo} ${px}px "Cormorant Garamond", Georgia, serif`; ctx.font = fonte;
+  let t = txt;
+  while (t.length > 1 && ctx.measureText(t).width > largura) t = t.slice(0, -2).trimEnd() + '…';
+  return { fonte, txt: t, px };
+}
+// Selo azul de perfil verificado (roseta com visto branco), centrado em (cx, cy), diâmetro d.
+function desenharSelo(ctx, cx, cy, d) {
+  const r = d / 2, pontas = 12;
+  ctx.save(); ctx.beginPath();
+  for (let i = 0; i <= pontas * 2; i++) {
+    const a = (Math.PI * i) / pontas - Math.PI / 2, rr = i % 2 ? r * 0.84 : r;
+    const x = cx + rr * Math.cos(a), y = cy + rr * Math.sin(a);
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.closePath(); ctx.fillStyle = '#1D9BF0'; ctx.lineJoin = 'round'; ctx.lineWidth = d * 0.08; ctx.strokeStyle = '#1D9BF0'; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - r * 0.38, cy + r * 0.02); ctx.lineTo(cx - r * 0.1, cy + r * 0.3); ctx.lineTo(cx + r * 0.42, cy - r * 0.28);
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = d * 0.12; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.restore();
 }
 // Tamanho do logo desenhado (para montar o layout antes de desenhar).
 function medidaLogo(img, larg, alt, forma) {
@@ -1558,6 +1592,7 @@ function telaMarcacoes(foco) {
       <form class="perfil identidade" id="formIdentidade">
         <label class="marcar"><input type="checkbox" id="idMostrar" ${dados.perfil.mostrarMarca ? 'checked' : ''}> Exibir meu logo e nome no topo dos stories e imagens</label>
         <label>Nome do profissional ou do escritório<input type="text" id="idNome" maxlength="80" placeholder="Ex.: Souza & Lima Advogados" value="${esc(dados.perfil.marca || '')}"></label>
+        <label class="marcar"><input type="checkbox" id="idVerificado" ${dados.perfil.verificado !== false ? 'checked' : ''}> Exibir o selo azul de perfil verificado ao lado do nome <span class="selo-azul" aria-hidden="true"></span></label>
         <label>OAB<input type="text" id="idOab" maxlength="40" placeholder="Ex.: OAB/PA 12.345" value="${esc(dados.perfil.oab || '')}"></label>
         <label class="marcar"><input type="checkbox" id="idMostrarOab" ${dados.perfil.mostrarOab ? 'checked' : ''}> Exibir a OAB</label>
         <div class="logo-campo">
@@ -1624,7 +1659,7 @@ function telaMarcacoes(foco) {
     const antes = dados.perfil;
     dados.perfil = limparPerfil({ ...dados.perfil, marca: $('#idNome').value, oab: $('#idOab').value, logo: logoNovo,
       logoForma: (document.querySelector('input[name="idForma"]:checked') || {}).value,
-      mostrarMarca: $('#idMostrar').checked, mostrarOab: $('#idMostrarOab').checked });
+      mostrarMarca: $('#idMostrar').checked, mostrarOab: $('#idMostrarOab').checked, verificado: $('#idVerificado').checked });
     $('#idNome').value = dados.perfil.marca; $('#idOab').value = dados.perfil.oab;
     if (!salvarDados()) { dados.perfil = antes; return; }
     aviso(identidadeImagem() ? 'Salvo — seu logo e nome aparecerão no topo das imagens' : dados.perfil.mostrarMarca ? 'Salvo — informe o nome ou escolha um logo para aparecer nas imagens' : 'Salvo — as imagens usam o logo do Lex Vade Mecum');
